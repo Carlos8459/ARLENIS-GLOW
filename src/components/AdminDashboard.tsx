@@ -20,6 +20,7 @@ import {
   ExternalLink,
   History,
   MessageCircle,
+  Pencil,
   Phone,
   QrCode,
   Save,
@@ -43,6 +44,7 @@ import {
   PaymentStatus,
   StudentRegistration,
 } from '../types/course';
+import { EditCertificateModal, EditStudentModal } from './AdminEditModals';
 import { AdminHistoryTab } from './AdminHistoryTab';
 import { CertificateBuilderTab } from './CertificateBuilderTab';
 import { cleanNicaraguaPhone } from './RegistrationForm';
@@ -117,11 +119,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [regSearch, setRegSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todos' | PaymentStatus>('todos');
 
-  // Safe deletion state (students and QR certificates)
+  // Safe deletion & editing state (students and QR certificates)
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [deletingRecord, setDeletingRecord] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [editingStudent, setEditingStudent] = useState<StudentRegistration | null>(null);
+  const [editingCertificate, setEditingCertificate] =
+    useState<GraduateCertificate | null>(null);
 
   // Certificates live state (permanent archive)
   const [certificates, setCertificates] = useState<GraduateCertificate[]>([]);
@@ -215,6 +220,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
     return unsubscribe;
   }, []);
+
+  // Keep activeQrPreview synced if the selected certificate is edited
+  useEffect(() => {
+    if (!activeQrPreview) return;
+    const latest = certificates.find((c) => c.id === activeQrPreview.cert.id);
+    if (latest && latest !== activeQrPreview.cert) {
+      setActiveQrPreview((prev) => (prev ? { ...prev, cert: latest } : null));
+    }
+  }, [certificates, activeQrPreview]);
 
   const filteredRegistrations = useMemo(() => {
     const term = regSearch.trim().toLowerCase();
@@ -761,6 +775,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                           <button
                             type="button"
+                            onClick={() => setEditingStudent(reg)}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-white px-2.5 py-2.5 sm:px-3.5 text-xs font-semibold text-[#5C3A46] transition-colors hover:bg-[#FFF2F6] whitespace-nowrap"
+                          >
+                            <Pencil className="h-3.5 w-3.5 shrink-0 text-[#B85A74]" />
+                            <span>Editar</span>
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => {
                               setDeleteTarget({
                                 type: 'registration',
@@ -770,7 +793,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setDeleteConfirmInput('');
                               setDeleteError(null);
                             }}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-2.5 sm:px-3.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 whitespace-nowrap"
+                            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-2.5 sm:px-3.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 whitespace-nowrap"
                           >
                             <Trash2 className="h-3.5 w-3.5 shrink-0" />
                             Eliminar
@@ -794,6 +817,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             preselectedStudentId={preselectedStudentForCert}
             nextAvailableFolio={nextAvailableFolio}
             onOpenCertificatePreview={onOpenCertificatePreview}
+            onEditCertificate={setEditingCertificate}
           />
         )}
 
@@ -805,6 +829,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onDownloadDiploma={handleDownloadDiplomaFromArchive}
             onOpenCertificatePreview={onOpenCertificatePreview}
             onCreateCertificateForStudent={handleQuickCreateCertFromStudent}
+            onEditStudent={setEditingStudent}
+            onEditCertificate={setEditingCertificate}
           />
         )}
 
@@ -1125,6 +1151,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </button>
                         <button
                           type="button"
+                          onClick={() => setEditingCertificate(cert)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-white px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-[#5C3A46] hover:bg-[#FFF2F6] whitespace-nowrap"
+                        >
+                          <Pencil className="h-3.5 w-3.5 shrink-0 text-[#B85A74]" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setDeleteTarget({
                               type: 'certificate',
@@ -1135,7 +1169,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             setDeleteConfirmInput('');
                             setDeleteError(null);
                           }}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap"
+                          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap"
                         >
                           <Trash2 className="h-3.5 w-3.5 shrink-0" />
                           Eliminar
@@ -1414,6 +1448,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </form>
           </div>
         </div>
+      )}
+      {/* Edit Student Modal */}
+      {editingStudent && (
+        <EditStudentModal
+          student={editingStudent}
+          certificates={certificates}
+          onClose={() => setEditingStudent(null)}
+        />
+      )}
+
+      {/* Edit Certificate Modal */}
+      {editingCertificate && (
+        <EditCertificateModal
+          certificate={editingCertificate}
+          allCertificates={certificates}
+          registrations={registrations}
+          onClose={() => setEditingCertificate(null)}
+          onSaved={async (newFolio) => {
+            if (activeQrPreview?.cert.id === editingCertificate.id) {
+              const newDataUrl = await generateQrDataUrl(newFolio);
+              setActiveQrPreview((prev) =>
+                prev
+                  ? {
+                      cert: {
+                        ...prev.cert,
+                        id: newFolio,
+                        certificateCode: newFolio,
+                      },
+                      dataUrl: newDataUrl,
+                    }
+                  : null
+              );
+            }
+          }}
+        />
       )}
     </div>
   );

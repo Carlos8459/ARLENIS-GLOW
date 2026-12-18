@@ -112,19 +112,29 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if isValidId(registrationId)
         && isValidRegistration(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus'])
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'email', 'modality', 'modalityLabel',
+          'courseName', 'totalPrice', 'depositAmount', 'paymentMethod',
+          'bringsModel', 'notes', 'paymentStatus'
+        ])
         && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(registrationId);
     }
 
-    // Graduate certificates (verified publicly via QR; admin can create or delete)
+    // Graduate certificates (verified publicly via QR; admin can create, update, or delete)
     match /certificates/{certificateId} {
       allow get: if isValidId(certificateId);
       allow list: if true;
       allow create: if isValidId(certificateId)
         && isValidCertificate(incoming())
         && incoming().createdAt == request.time;
-      allow update: if false;
+      allow update: if isValidId(certificateId)
+        && isValidCertificate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'certificateCode', 'studentName', 'courseName', 'modalityLabel',
+          'issuedDate', 'instructorName', 'hoursCompleted', 'notes'
+        ])
+        && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(certificateId);
     }
   }

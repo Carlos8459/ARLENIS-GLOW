@@ -7,6 +7,7 @@ import {
   ExternalLink,
   History,
   MessageCircle,
+  Pencil,
   Search,
   ShieldCheck,
   UserCheck,
@@ -24,6 +25,8 @@ interface AdminHistoryTabProps {
   onDownloadDiploma: (cert: GraduateCertificate) => void;
   onOpenCertificatePreview: (certCode: string) => void;
   onCreateCertificateForStudent: (reg: StudentRegistration) => void;
+  onEditStudent: (reg: StudentRegistration) => void;
+  onEditCertificate: (cert: GraduateCertificate) => void;
 }
 
 type HistoryFilter = 'todos' | 'estudiantes' | 'certificados';
@@ -102,6 +105,8 @@ export const AdminHistoryTab: React.FC<AdminHistoryTabProps> = ({
   onDownloadDiploma,
   onOpenCertificatePreview,
   onCreateCertificateForStudent,
+  onEditStudent,
+  onEditCertificate,
 }) => {
   const [filter, setFilter] = useState<HistoryFilter>('todos');
   const [searchTerm, setSearchTerm] = useState('');
@@ -399,6 +404,15 @@ export const AdminHistoryTab: React.FC<AdminHistoryTabProps> = ({
                         <span>Crear su certificado</span>
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => onEditStudent(reg)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-white px-3 py-2 text-xs font-semibold text-[#5C3A46] hover:bg-[#FFF2F6]"
+                    >
+                      <Pencil className="h-3.5 w-3.5 shrink-0 text-[#B85A74]" />
+                      <span>Editar datos</span>
+                    </button>
                   </div>
                 </article>
               );
@@ -494,6 +508,14 @@ export const AdminHistoryTab: React.FC<AdminHistoryTabProps> = ({
                   >
                     <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#B85A74]" />
                     <span>Ver acreditación pública</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditCertificate(cert)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-white px-3 py-2 text-xs font-semibold text-[#5C3A46] hover:bg-[#FFF2F6]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-[#B85A74]" />
+                    <span>Editar certificado</span>
                   </button>
                 </div>
               </article>

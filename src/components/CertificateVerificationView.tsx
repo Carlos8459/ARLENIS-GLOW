@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
 import { ArrowLeft, Calendar, CheckCircle2, ShieldAlert, UserCheck } from 'lucide-react';
 import { LOGO_SRC } from '../data/gallery';
 import { formatDiplomaDateDisplay } from '../lib/certificateGenerator';
@@ -34,37 +41,79 @@ export const CertificateVerificationView: React.FC<CertificateVerificationViewPr
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    async function loadCertificate() {
-      setLoading(true);
-      setNotFound(false);
-      const cleanCode = certCode.trim();
-      const path = `certificates/${cleanCode}`;
-      try {
-        const snap = await getDoc(doc(db, 'certificates', cleanCode));
-        if (!active) return;
+    const cleanCode = certCode.trim();
+    const path = `certificates/${cleanCode}`;
+    setLoading(true);
+    setNotFound(false);
+
+    let fallbackUnsubscribe: (() => void) | null = null;
+
+    const unsubscribeDoc = onSnapshot(
+      doc(db, 'certificates', cleanCode),
+      (snap) => {
         if (snap.exists()) {
+          if (fallbackUnsubscribe) {
+            fallbackUnsubscribe();
+            fallbackUnsubscribe = null;
+          }
           setCertificate({
             id: snap.id,
             ...(snap.data() as Omit<GraduateCertificate, 'id'>),
           });
-        } else {
-          setNotFound(true);
+          setNotFound(false);
+          setLoading(false);
+          return;
         }
-      } catch (err) {
-        if (!active) return;
+
+        // Fallback query by certificateCode field in case folio was updated cleanly
+        if (!fallbackUnsubscribe) {
+          const q = query(
+            collection(db, 'certificates'),
+            where('certificateCode', '==', cleanCode),
+            limit(1)
+          );
+          fallbackUnsubscribe = onSnapshot(
+            q,
+            (qSnap) => {
+              if (!qSnap.empty) {
+                const found = qSnap.docs[0];
+                setCertificate({
+                  id: found.id,
+                  ...(found.data() as Omit<GraduateCertificate, 'id'>),
+                });
+                setNotFound(false);
+              } else {
+                setCertificate(null);
+                setNotFound(true);
+              }
+              setLoading(false);
+            },
+            (err) => {
+              setLoading(false);
+              try {
+                handleFirestoreError(err, OperationType.GET, path);
+              } catch {
+                setNotFound(true);
+              }
+            }
+          );
+        }
+      },
+      (err) => {
+        setLoading(false);
         try {
           handleFirestoreError(err, OperationType.GET, path);
         } catch {
           setNotFound(true);
         }
-      } finally {
-        if (active) setLoading(false);
       }
-    }
-    void loadCertificate();
+    );
+
     return () => {
-      active = false;
+      unsubscribeDoc();
+      if (fallbackUnsubscribe) {
+        fallbackUnsubscribe();
+      }
     };
   }, [certCode]);
 

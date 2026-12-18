@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
   Award,
   CheckCircle2,
   Download,
   ExternalLink,
+  Pencil,
   PenLine,
   RefreshCw,
   Search,
@@ -32,6 +33,7 @@ interface CertificateBuilderTabProps {
   preselectedStudentId: string | null;
   nextAvailableFolio: string;
   onOpenCertificatePreview: (certCode: string) => void;
+  onEditCertificate?: (cert: GraduateCertificate) => void;
 }
 
 function normalizeText(value: string): string {
@@ -60,6 +62,7 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
   preselectedStudentId,
   nextAvailableFolio,
   onOpenCertificatePreview,
+  onEditCertificate,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
@@ -122,7 +125,7 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
       const existing = certByStudentName.get(
         normalizeText(selectedRegistration.fullName)
       );
-      setStudentName(selectedRegistration.fullName);
+      setStudentName(existing?.studentName || selectedRegistration.fullName);
       setCourseTitle(
         cleanCourseTitleForDiploma(
           existing?.courseName ||
@@ -130,22 +133,30 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
             settings.courseName
         )
       );
-      setModalityLabel(selectedRegistration.modalityLabel);
-      if (existing?.issuedDate && /^\d{4}-\d{2}-\d{2}$/.test(existing.issuedDate)) {
+      setModalityLabel(existing?.modalityLabel || selectedRegistration.modalityLabel);
+      if (existing?.issuedDate === 'Por confirmar') {
+        setLeaveDateBlank(true);
+      } else if (existing?.issuedDate && /^\d{4}-\d{2}-\d{2}$/.test(existing.issuedDate)) {
+        setLeaveDateBlank(false);
         setIssuedDate(existing.issuedDate);
       }
       setAccreditedFolioVerified(existing ? existing.certificateCode : null);
-      setFeedbackMsg(null);
     }
   }, [manualMode, selectedRegistration, certByStudentName, settings.courseName]);
 
   // Determine active certificate & folio
   const existingCertificate = useMemo(() => {
     if (forceNewFolio) return null;
+    if (!manualMode && selectedRegistration) {
+      const regKey = normalizeText(selectedRegistration.fullName);
+      if (regKey && certByStudentName.has(regKey)) {
+        return certByStudentName.get(regKey) || null;
+      }
+    }
     const key = normalizeText(studentName);
     if (!key) return null;
     return certByStudentName.get(key) || null;
-  }, [certByStudentName, studentName, forceNewFolio]);
+  }, [certByStudentName, studentName, forceNewFolio, manualMode, selectedRegistration]);
 
   const activeFolio = existingCertificate
     ? existingCertificate.certificateCode
@@ -153,6 +164,28 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
 
   const isAlreadySavedInDb =
     Boolean(existingCertificate) || accreditedFolioVerified === activeFolio;
+
+  const targetIssuedDateValue = leaveDateBlank
+    ? 'Por confirmar'
+    : issuedDate.trim().slice(0, 40) || new Date().toISOString().slice(0, 10);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!existingCertificate) return false;
+    const cleanTargetCourse =
+      courseTitle.trim().slice(0, 120) ||
+      cleanCourseTitleForDiploma(settings.courseName);
+    return (
+      studentName.trim() !== existingCertificate.studentName ||
+      cleanTargetCourse !== existingCertificate.courseName ||
+      targetIssuedDateValue !== existingCertificate.issuedDate
+    );
+  }, [
+    existingCertificate,
+    studentName,
+    courseTitle,
+    targetIssuedDateValue,
+    settings.courseName,
+  ]);
 
   const filteredStudents = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -221,21 +254,20 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
     try {
       const folioToUse = activeFolio;
 
-      // Save and verify accreditation in Firestore if not yet registered
+      // Save or update accreditation in Firestore so public QR stays synchronized
+      const path = `certificates/${folioToUse}`;
+      const cleanCourse =
+        courseTitle.trim().slice(0, 120) ||
+        cleanCourseTitleForDiploma(settings.courseName);
+
       if (!isAlreadySavedInDb) {
-        const path = `certificates/${folioToUse}`;
         const payload = {
           certificateCode: folioToUse,
           studentName: trimmedStudent.slice(0, 120),
-          courseName:
-            courseTitle.trim().slice(0, 120) ||
-            cleanCourseTitleForDiploma(settings.courseName),
+          courseName: cleanCourse,
           modalityLabel:
             modalityLabel.trim().slice(0, 80) || 'Curso Básico de Maquillaje',
-          issuedDate: leaveDateBlank
-            ? 'Por confirmar'
-            : issuedDate.trim().slice(0, 40) ||
-              new Date().toISOString().slice(0, 10),
+          issuedDate: targetIssuedDateValue,
           instructorName: LAFISE_ACCOUNT_HOLDER,
           hoursCompleted: '2 días · Teórico y Práctico',
           notes: '',
@@ -245,13 +277,24 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
         try {
           const certRef = doc(db, 'certificates', folioToUse);
           await setDoc(certRef, payload);
-          // Read-back confirmation to guarantee immediate public QR authenticity
           const confirmedSnap = await getDoc(certRef);
           if (confirmedSnap.exists()) {
             setAccreditedFolioVerified(folioToUse);
           }
         } catch (err) {
           handleFirestoreError(err, OperationType.CREATE, path);
+          return;
+        }
+      } else if (existingCertificate && hasUnsavedChanges) {
+        try {
+          await updateDoc(doc(db, 'certificates', existingCertificate.id), {
+            studentName: trimmedStudent.slice(0, 120),
+            courseName: cleanCourse,
+            issuedDate: targetIssuedDateValue,
+          });
+          setAccreditedFolioVerified(folioToUse);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
           return;
         }
       } else {
@@ -271,9 +314,13 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
       triggerDownload(finalDataUrl, trimmedStudent);
       setForceNewFolio(false);
       setFeedbackMsg(
-        `Folio ${folioToUse} acreditado como auténtico y certificado descargado (${buildCertificateFilename(
-          trimmedStudent
-        )}).`
+        hasUnsavedChanges
+          ? `Datos actualizados en folio ${folioToUse} y certificado descargado (${buildCertificateFilename(
+              trimmedStudent
+            )}).`
+          : `Folio ${folioToUse} acreditado como auténtico y certificado descargado (${buildCertificateFilename(
+              trimmedStudent
+            )}).`
       );
     } finally {
       setSavingAndDownloading(false);
@@ -362,6 +409,7 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
                         onClick={() => {
                           setSelectedStudentId(reg.id);
                           setForceNewFolio(false);
+                          setFeedbackMsg(null);
                         }}
                         className={`flex w-full min-w-0 items-center justify-between gap-2.5 rounded-2xl border p-3 text-left transition-all ${
                           isSelected
@@ -553,7 +601,9 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
               <Download className="h-4 w-4 shrink-0" />
               <span>
                 {savingAndDownloading
-                  ? 'Acreditando y descargando...'
+                  ? 'Guardando y descargando...'
+                  : hasUnsavedChanges
+                  ? 'Guardar cambios y Descargar'
                   : isAlreadySavedInDb
                   ? 'Descargar Alta Calidad (PNG)'
                   : 'Crear y Descargar Certificado'}
@@ -561,14 +611,26 @@ export const CertificateBuilderTab: React.FC<CertificateBuilderTabProps> = ({
             </button>
 
             {isAlreadySavedInDb && (
-              <button
-                type="button"
-                onClick={() => onOpenCertificatePreview(activeFolio)}
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-[#E7C7D2] bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[#5C3A46] transition-colors hover:bg-[#FFF2F6]"
-              >
-                <ExternalLink className="h-4 w-4 shrink-0 text-[#B85A74]" />
-                <span>Validar QR público</span>
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {existingCertificate && onEditCertificate && (
+                  <button
+                    type="button"
+                    onClick={() => onEditCertificate(existingCertificate)}
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-[#E7C7D2] bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[#5C3A46] transition-colors hover:bg-[#FFF2F6]"
+                  >
+                    <Pencil className="h-4 w-4 shrink-0 text-[#B85A74]" />
+                    <span>Editar todo</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenCertificatePreview(activeFolio)}
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-[#E7C7D2] bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[#5C3A46] transition-colors hover:bg-[#FFF2F6]"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0 text-[#B85A74]" />
+                  <span>Validar QR público</span>
+                </button>
+              </div>
             )}
           </div>
         </div>

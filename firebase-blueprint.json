@@ -127,7 +127,7 @@
     },
     "GraduateCertificate": {
       "title": "GraduateCertificate",
-      "description": "Permanent, immutable graduate diploma record verifiable publicly via unique QR code.",
+      "description": "Graduate diploma record verifiable publicly via unique QR code and editable by academy administration.",
       "type": "object",
       "properties": {
         "certificateCode": {
