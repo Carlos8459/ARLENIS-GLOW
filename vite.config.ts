@@ -27,6 +27,21 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'resolve-social-preview-origin',
+        transformIndexHtml(html: string): string {
+          const vercelHost =
+            process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+          if (!vercelHost) {
+            return html;
+          }
+          const targetOrigin = `https://${vercelHost.replace(/^https?:\/\//, '')}`;
+          return html.replaceAll(
+            'https://ais-pre-kvaqf7wutxqdbiysejtvdg-550364330908.us-east1.run.app',
+            targetOrigin
+          );
+        },
+      },
     ],
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
