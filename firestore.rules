@@ -1,0 +1,131 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCourseSettings(data) {
+      return data.keys().hasAll([
+          'courseName', 'datesText', 'sinKitPrice', 'conMaterialPrice',
+          'depositPercent', 'inscriptionsOpen', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'courseName', 'datesText', 'sinKitPrice', 'conMaterialPrice',
+          'depositPercent', 'inscriptionsOpen', 'updatedAt'
+        ])
+        && data.courseName is string && data.courseName.size() >= 3 && data.courseName.size() <= 120
+        && data.datesText is string && data.datesText.size() >= 3 && data.datesText.size() <= 120
+        && data.sinKitPrice is number && data.sinKitPrice >= 0 && data.sinKitPrice <= 10000
+        && data.conMaterialPrice is number && data.conMaterialPrice >= 0 && data.conMaterialPrice <= 10000
+        && data.depositPercent is number && data.depositPercent >= 1 && data.depositPercent <= 100
+        && data.inscriptionsOpen is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+          'fullName', 'phone', 'email', 'modality', 'modalityLabel',
+          'courseName', 'totalPrice', 'depositAmount', 'paymentMethod',
+          'bringsModel', 'notes', 'paymentStatus', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'phone', 'email', 'modality', 'modalityLabel',
+          'courseName', 'totalPrice', 'depositAmount', 'paymentMethod',
+          'bringsModel', 'notes', 'paymentStatus', 'createdAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20
+        && data.email is string && data.email.size() <= 120
+        && data.modality in ['sin_kit', 'con_material']
+        && data.modalityLabel is string && data.modalityLabel.size() >= 2 && data.modalityLabel.size() <= 80
+        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 120
+        && data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 10000
+        && data.depositAmount is number && data.depositAmount >= 0 && data.depositAmount <= 10000
+        && data.paymentMethod in ['lafise', 'efectivo']
+        && data.bringsModel in ['si', 'no', 'por_confirmar']
+        && data.notes is string && data.notes.size() <= 500
+        && data.paymentStatus in ['pendiente', 'anticipo_recibido', 'pagado_completo']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll([
+          'certificateCode', 'studentName', 'courseName', 'modalityLabel',
+          'issuedDate', 'instructorName', 'hoursCompleted', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'certificateCode', 'studentName', 'courseName', 'modalityLabel',
+          'issuedDate', 'instructorName', 'hoursCompleted', 'notes', 'createdAt'
+        ])
+        && data.certificateCode is string && data.certificateCode.size() >= 4 && data.certificateCode.size() <= 40 && data.certificateCode.matches('^[A-Z0-9\\-]+$')
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 120
+        && data.modalityLabel is string && data.modalityLabel.size() >= 2 && data.modalityLabel.size() <= 80
+        && data.issuedDate is string && data.issuedDate.size() >= 4 && data.issuedDate.size() <= 40
+        && data.instructorName is string && data.instructorName.size() >= 2 && data.instructorName.size() <= 100
+        && data.hoursCompleted is string && data.hoursCompleted.size() >= 1 && data.hoursCompleted.size() <= 40
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    // Startup connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Course settings (settings/course)
+    match /settings/{settingId} {
+      allow get: if settingId == 'course';
+      allow list: if false;
+      allow create: if settingId == 'course'
+        && isValidCourseSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if settingId == 'course'
+        && isValidCourseSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Student registrations
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId);
+      allow list: if true;
+      allow create: if isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().paymentStatus == 'pendiente'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus'])
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(registrationId);
+    }
+
+    // Graduate certificates (verified publicly via QR; admin can create or delete)
+    match /certificates/{certificateId} {
+      allow get: if isValidId(certificateId);
+      allow list: if true;
+      allow create: if isValidId(certificateId)
+        && isValidCertificate(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(certificateId);
+    }
+  }
+}

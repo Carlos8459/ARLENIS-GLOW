@@ -1,0 +1,6 @@
+{
+  "name": "Arlenis Glow — Curso Básico de Maquillaje",
+  "description": "Inscripciones al Curso Básico de Maquillaje de Arlenis Glow, información de modalidades, pagos y verificación pública de certificados con código QR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
