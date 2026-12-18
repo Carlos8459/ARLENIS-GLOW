@@ -107,7 +107,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
     }
 
     if (cleanedPhone.length < 8) {
-      setFormError('Ingresa un número de WhatsApp válido de Nicaragua (8 dígitos, ej. 57872371).');
+      setFormError('Ingresa un número de WhatsApp válido de Nicaragua (8 dígitos, ej. 5719 4184).');
       return;
     }
 
@@ -309,7 +309,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                       maxLength={120}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Ej. María Fernanda López"
+                      placeholder="Ej. María Fernanda Talavera"
                       className="mt-1.5 w-full rounded-xl border border-[#EBD0D9] bg-[#FFFDFE] px-4 py-3 text-sm text-[#4A2B36] placeholder-[#B698A2] outline-none transition-colors focus:border-[#D1738B] focus:ring-2 focus:ring-[#D1738B]/20"
                     />
                   </div>
@@ -333,7 +333,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                           maxLength={20}
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          placeholder="5787 2371"
+                          placeholder="5719 4184"
                           className="w-full bg-transparent px-3.5 py-3 text-sm text-[#4A2B36] placeholder-[#B698A2] outline-none tabular-nums"
                         />
                       </div>
