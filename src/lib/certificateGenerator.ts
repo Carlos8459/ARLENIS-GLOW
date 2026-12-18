@@ -722,6 +722,7 @@ export async function renderCertificateDataUrl(
   ctx.lineTo(cx + 335, sigY);
   ctx.stroke();
 
+  ctx.textAlign = 'center';
   ctx.font = '500 34px "Cormorant Garamond", Georgia, serif';
   ctx.fillStyle = '#3B2029';
   ctx.fillText('Firma de la instructora', cx, 1496);
