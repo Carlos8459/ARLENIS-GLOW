@@ -1,6 +1,12 @@
 import React from 'react';
 import { ExternalLink, Instagram, MessageCircle } from 'lucide-react';
 import { LOGO_SRC, SOCIAL_LINKS, WHATSAPP_DISPLAY } from '../data/gallery';
+import {
+  BlossomAccent,
+  FloralCornerIllustration,
+  LipstickIllustration,
+  MakeupBrushIllustration,
+} from './PastelIllustrations';
 
 interface SocialFooterProps {
   onLogoClick: () => void;
@@ -8,8 +14,9 @@ interface SocialFooterProps {
 
 export const SocialFooter: React.FC<SocialFooterProps> = ({ onLogoClick }) => {
   return (
-    <footer id="redes" className="border-t border-[#F3D8E0] bg-[#FFF4F7]/85 py-14">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+    <footer id="redes" className="relative overflow-hidden border-t border-[#F3D8E0] bg-[#FFF4F7]/85 py-14">
+      <FloralCornerIllustration className="pointer-events-none absolute -right-6 -bottom-6 h-40 w-40 opacity-50" />
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
           <div className="max-w-md">
             <div className="flex items-center gap-3.5">
@@ -100,8 +107,12 @@ export const SocialFooter: React.FC<SocialFooterProps> = ({ onLogoClick }) => {
           </div>
         </div>
 
-        <div className="mt-10 border-t border-[#F2D8E0] pt-6 text-center text-xs text-[#9E7C87]">
-          Arlenis Glow Makeup · Formación estética y artística en Nicaragua
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5 border-t border-[#F2D8E0] pt-6 text-center text-xs text-[#9E7C87]">
+          <BlossomAccent className="h-4 w-4 shrink-0" />
+          <MakeupBrushIllustration className="h-5 w-5 shrink-0" />
+          <span>Arlenis Glow Makeup · Formación estética y artística en Nicaragua</span>
+          <LipstickIllustration className="h-5 w-5 shrink-0" />
+          <BlossomAccent className="h-4 w-4 shrink-0" />
         </div>
       </div>
     </footer>

@@ -2,7 +2,14 @@ import React from 'react';
 import { Calendar, Check, Heart, Sparkles } from 'lucide-react';
 import { INSTRUCTOR_PORTRAITS, LAFISE_ACCOUNT_HOLDER } from '../data/gallery';
 import { CourseSettings } from '../types/course';
-import { FloralCornerIllustration, MakeupBrushIllustration } from './PastelIllustrations';
+import {
+  BlossomAccent,
+  CreamJarIllustration,
+  FloralCornerIllustration,
+  LipstickIllustration,
+  MakeupBrushIllustration,
+  PowderCompactIllustration,
+} from './PastelIllustrations';
 
 interface CourseDetailsProps {
   settings: CourseSettings;
@@ -32,8 +39,9 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
         {/* Section header */}
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-sm font-medium text-[#B85A74]">
-              Experiencia formativa · Cupos limitados
+            <p className="flex items-center gap-1.5 text-sm font-medium text-[#B85A74]">
+              <BlossomAccent className="h-4 w-4 shrink-0" />
+              <span>Experiencia formativa · Cupos limitados</span>
             </p>
             <h2
               className="mt-2 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#4A2B36]"
@@ -114,21 +122,26 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
                 </div>
               </dl>
             </div>
+
+            <BlossomAccent className="pointer-events-none absolute bottom-3 right-3 h-9 w-9 opacity-75" />
           </div>
 
           {/* Right: Modalidades y Precios */}
           <div className="flex flex-col gap-5 lg:col-span-5">
-            <div className="flex flex-1 flex-col justify-between rounded-[2rem] border border-[#F3D7DF] bg-[#FFFDFD] p-7 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[2rem] border border-[#F3D7DF] bg-[#FFFDFD] p-7 transition-transform duration-200 hover:-translate-y-0.5">
               <div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-display text-2xl font-semibold text-[#4A2B36]">
-                    Modalidad Sin Kit
-                  </h3>
-                  <span className="font-display text-3xl font-semibold text-[#B85A74] tabular-nums">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <LipstickIllustration className="h-10 w-10 shrink-0" />
+                    <h3 className="font-display text-2xl font-semibold text-[#4A2B36]">
+                      Modalidad Sin Kit
+                    </h3>
+                  </div>
+                  <span className="font-display text-3xl font-semibold text-[#B85A74] tabular-nums shrink-0">
                     ${settings.sinKitPrice}
                   </span>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-[#76535F]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#76535F]">
                   Ideal si ya cuentas con tu maquillaje y brochas personales para practicar
                   durante las clases.
                 </p>
@@ -146,20 +159,24 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
             </div>
 
             <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[2rem] border border-[#E5A7B8] bg-gradient-to-br from-[#FFF1F5] via-[#FFF8FA] to-[#F9F1FC] p-7 transition-transform duration-200 hover:-translate-y-0.5">
+              <BlossomAccent className="pointer-events-none absolute -right-2 -top-2 h-12 w-12 opacity-65" />
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#B85A74]">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Más elegida · Todo listo en clase</span>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-3">
-                  <h3 className="font-display text-2xl font-semibold text-[#4A2B36]">
-                    Con Uso de Material
-                  </h3>
-                  <span className="font-display text-3xl font-semibold text-[#B85A74] tabular-nums">
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <CreamJarIllustration className="h-10 w-10 shrink-0" />
+                    <h3 className="font-display text-2xl font-semibold text-[#4A2B36]">
+                      Con Uso de Material
+                    </h3>
+                  </div>
+                  <span className="font-display text-3xl font-semibold text-[#B85A74] tabular-nums shrink-0">
                     ${settings.conMaterialPrice}
                   </span>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-[#76535F]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#76535F]">
                   Incluye el uso completo de maquillaje y herramientas profesionales durante
                   ambos días de clase.
                 </p>
@@ -178,37 +195,41 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
           </div>
         </div>
 
-        {/* Instructor Spotlight — large portrait with natural bottom fade for text */}
-        <div className="mt-10 mx-auto max-w-xl overflow-hidden rounded-[2rem] border border-[#F3D7DF] bg-[#2C151E] shadow-[0_20px_50px_-24px_rgba(165,86,108,0.28)]">
-          <div className="relative aspect-[4/5] sm:aspect-[5/5] w-full">
-            <img
-              src={INSTRUCTOR_PORTRAITS.primary}
-              alt="Luz Arlenis Álvarez Arvizu, maestra del curso"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover object-top"
-            />
-            {/* Smooth natural multi-stop bottom fade */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(to top, rgba(44, 21, 30, 0.96) 0%, rgba(44, 21, 30, 0.84) 30%, rgba(44, 21, 30, 0.32) 58%, rgba(44, 21, 30, 0) 80%)',
-              }}
-            />
+        {/* Instructor Spotlight — unobstructed portrait with natural bottom fade for text */}
+        <div className="relative mt-12 mx-auto max-w-xl">
+          <MakeupBrushIllustration className="pointer-events-none absolute -left-3 -top-5 z-20 h-12 w-12 sm:-left-5 sm:h-14 sm:w-14 animate-float-reverse drop-shadow-sm" />
+          <PowderCompactIllustration className="pointer-events-none absolute -right-3 -top-5 z-20 h-12 w-12 sm:-right-5 sm:h-14 sm:w-14 animate-float-gentle drop-shadow-sm" />
 
-            {/* Text nestled inside the faded bottom region */}
-            <div className="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-8">
+          <div className="overflow-hidden rounded-[2rem] border border-[#F3D7DF] bg-[#2C151E] shadow-[0_20px_50px_-24px_rgba(165,86,108,0.28)]">
+            <div className="relative aspect-[4/5] sm:aspect-square w-full">
+              <img
+                src={INSTRUCTOR_PORTRAITS.primary}
+                alt="Luz Arlenis Álvarez Arvizu, maestra del curso"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-top"
+              />
+              {/* Natural fade strictly along the bottom edge */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-32 sm:h-36"
+                style={{
+                  background:
+                    'linear-gradient(to top, #2C151E 0%, rgba(44, 21, 30, 0.85) 42%, rgba(44, 21, 30, 0) 100%)',
+                }}
+              />
+            </div>
+
+            {/* Text nestled in the natural bottom fade without covering the portrait */}
+            <div className="relative z-10 -mt-12 px-5 pb-6 pt-1 sm:-mt-14 sm:px-8 sm:pb-7">
               <p className="text-xs font-medium tracking-wide text-[#F9CFD9]">
                 Tu instructora · Maquillaje Profesional
               </p>
-              <h3 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-white">
+              <h3 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-white">
                 {LAFISE_ACCOUNT_HOLDER}
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#F5E4E9]">
-                Fundadora de Arlenis Glow. Te guiará paso a paso con paciencia y técnica
-                práctica para que aprendas a preparar la piel, difuminar con seguridad y
-                lograr acabados limpios y duraderos desde tu primera clase.
+              <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#F5E4E9]">
+                Fundadora de Arlenis Glow. Te guiará paso a paso con técnica práctica en piel
+                luminosa, difuminado y acabados duraderos desde tu primera clase.
               </p>
             </div>
           </div>

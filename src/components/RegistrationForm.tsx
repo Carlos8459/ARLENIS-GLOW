@@ -26,7 +26,13 @@ import {
   CourseSettings,
   PaymentMethod,
 } from '../types/course';
-import { FloralCornerIllustration } from './PastelIllustrations';
+import {
+  BlossomAccent,
+  CreamJarIllustration,
+  FloralCornerIllustration,
+  LipstickIllustration,
+  PowderCompactIllustration,
+} from './PastelIllustrations';
 
 interface RegistrationFormProps {
   settings: CourseSettings;
@@ -162,9 +168,16 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           <FloralCornerIllustration className="pointer-events-none absolute -left-8 -bottom-8 h-44 w-44 rotate-180 opacity-60" />
 
           <div className="relative z-10">
-            <div className="max-w-2xl">
-              <p className="text-sm font-medium text-[#B85A74]">
-                Inscripción en línea · Arlenis Glow
+            <div className="pointer-events-none absolute right-0 top-0 hidden sm:flex items-center gap-2 opacity-90">
+              <PowderCompactIllustration className="h-14 w-14 animate-float-gentle" />
+              <LipstickIllustration className="h-12 w-12 animate-float-reverse" />
+            </div>
+            <LipstickIllustration className="pointer-events-none absolute right-0 top-0 sm:hidden h-10 w-10 opacity-90" />
+
+            <div className="max-w-2xl pr-12 sm:pr-32">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-[#B85A74]">
+                <BlossomAccent className="h-4 w-4 shrink-0" />
+                <span>Inscripción en línea · Arlenis Glow</span>
               </p>
               <h2
                 className="mt-1.5 font-display text-3xl sm:text-4xl font-semibold text-[#4A2B36]"
@@ -445,10 +458,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 {/* Right Column: Payment Options (LAFISE or Cash) */}
                 <div className="flex flex-col justify-between rounded-[1.75rem] border border-[#F2D6DF] bg-[#FFF8FA] p-6 lg:col-span-5">
                   <div>
-                    <h3 className="font-display text-xl font-semibold text-[#4A2B36]">
-                      Forma de pago del anticipo
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#76535F]">
+                    <div className="flex items-center gap-2.5">
+                      <CreamJarIllustration className="h-9 w-9 shrink-0" />
+                      <h3 className="font-display text-xl font-semibold text-[#4A2B36]">
+                        Forma de pago del anticipo
+                      </h3>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#76535F]">
                       Puedes transferir tu anticipo del {settings.depositPercent}% en línea o
                       pagar en efectivo si lo prefieres.
                     </p>

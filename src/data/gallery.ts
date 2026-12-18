@@ -1,7 +1,7 @@
 export const LOGO_SRC = '/assets/aistudio/IMG-20261216-WA0547_78db3e77.jpg';
 
 export const INSTRUCTOR_PORTRAITS = {
-  primary: '/assets/aistudio/IMG-20261217-WA0486_57b711a3.jpg',
+  primary: '/assets/aistudio/IMG-20261217-WA0491_b7b50603.jpg',
   studio: '/assets/aistudio/IMG-20261217-WA0488_ad2035e4.jpg',
 };
 

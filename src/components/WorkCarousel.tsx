@@ -1,16 +1,33 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { GALLERY_IMAGES } from '../data/gallery';
+import { GALLERY_IMAGES, GalleryPhoto } from '../data/gallery';
+
+function shufflePhotos(items: GalleryPhoto[]): GalleryPhoto[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export const WorkCarousel: React.FC = () => {
+  const [photos, setPhotos] = useState<GalleryPhoto[]>(() =>
+    shufflePhotos(GALLERY_IMAGES)
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const pointerStartX = useRef<number | null>(null);
-  const total = GALLERY_IMAGES.length;
+  const total = photos.length;
 
   const goNext = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % total);
-  }, [total]);
+    if (currentIndex + 1 >= total) {
+      setPhotos((current) => shufflePhotos(current));
+      setCurrentIndex(0);
+    } else {
+      setCurrentIndex(currentIndex + 1);
+    }
+  }, [currentIndex, total]);
 
   const goPrev = useCallback(() => {
     setCurrentIndex((prev) => (prev - 1 + total) % total);
@@ -55,7 +72,7 @@ export const WorkCarousel: React.FC = () => {
     window.setTimeout(() => setIsPaused(false), 300);
   };
 
-  const currentPhoto = GALLERY_IMAGES[currentIndex];
+  const currentPhoto = photos[currentIndex];
 
   return (
     <div
@@ -82,7 +99,7 @@ export const WorkCarousel: React.FC = () => {
             transform: `translate3d(calc(-${currentIndex * 100}% + ${dragOffset}px), 0, 0)`,
           }}
         >
-          {GALLERY_IMAGES.map((photo, idx) => (
+          {photos.map((photo, idx) => (
             <div key={photo.src} className="relative h-full w-full shrink-0">
               <img
                 src={photo.src}
@@ -123,7 +140,7 @@ export const WorkCarousel: React.FC = () => {
         {/* Editorial caption overlay */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5 sm:p-6">
           <div className="flex items-end justify-between gap-4">
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-medium tracking-wide text-[#FDE4EC]">
                 Portafolio Arlenis Glow · Desliza para explorar
               </p>
@@ -131,14 +148,14 @@ export const WorkCarousel: React.FC = () => {
                 {currentPhoto.caption}
               </p>
             </div>
-            <span className="font-mono-code text-xs text-white/85 tabular-nums">
+            <span className="font-mono-code text-xs text-white/90 tabular-nums whitespace-nowrap shrink-0">
               {String(currentIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
             </span>
           </div>
 
           {/* Minimal aesthetic hairline progress indicator */}
           <div className="mt-3.5 flex gap-1">
-            {GALLERY_IMAGES.map((_, idx) => (
+            {photos.map((_, idx) => (
               <span
                 key={idx}
                 className={`h-0.5 flex-1 rounded-full transition-all duration-300 ${

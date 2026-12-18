@@ -3,7 +3,14 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { AdminDashboard } from './components/AdminDashboard';
 import { CertificateVerificationView } from './components/CertificateVerificationView';
 import { CourseDetails } from './components/CourseDetails';
-import { FloralCornerIllustration } from './components/PastelIllustrations';
+import {
+  BlossomAccent,
+  CreamJarIllustration,
+  FloralCornerIllustration,
+  FloralDivider,
+  LipstickIllustration,
+  PowderCompactIllustration,
+} from './components/PastelIllustrations';
 import { PinModal } from './components/PinModal';
 import { RegistrationForm } from './components/RegistrationForm';
 import { SocialFooter } from './components/SocialFooter';
@@ -204,27 +211,27 @@ export default function App() {
       ) : (
         <div className="min-h-screen">
           {/* Clean 3-Zone Top Bar (NO visible Admin button) */}
-          <header className="sticky top-0 z-30 border-b border-[#F4DCE3] bg-[#FFF9FA]/85 backdrop-blur-md">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-5 py-3.5 sm:px-8">
+          <header className="sticky top-0 z-30 border-b border-[#F4DCE3] bg-[#FFF9FA]/90 backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2.5 sm:px-8 sm:py-3.5">
               {/* Zone 1: Brand mark with secret triple-tap trigger */}
               <button
                 type="button"
                 onClick={handleSecretLogoTap}
-                className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D1738B] rounded-full pr-2"
+                className="flex items-center gap-2.5 sm:gap-3 text-left whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D1738B] rounded-full pr-2"
                 aria-label="Arlenis Glow"
               >
                 <img
                   src={LOGO_SRC}
                   alt="Logo Arlenis Glow"
                   referrerPolicy="no-referrer"
-                  className="h-10 w-10 rounded-full border border-[#ECC6D1] object-cover shadow-sm"
+                  className="h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-[#ECC6D1] object-cover shadow-sm"
                 />
-                <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[#4A2B36]">
+                <span className="font-display text-base sm:text-xl font-semibold tracking-tight text-[#4A2B36]">
                   ARLENIS GLOW
                 </span>
               </button>
 
-              {/* Zone 2: Clean single-line nav links */}
+              {/* Zone 2: Clean single-line nav links (desktop) */}
               <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#76535F]">
                 <a
                   href="#galeria"
@@ -264,22 +271,30 @@ export default function App() {
             </div>
           </header>
 
-          {/* Hero Section: Carousel FIRST + Editorial Welcome */}
+          {/* Hero Section: Framed Carousel FIRST */}
           <main>
-            <section id="galeria" className="relative overflow-hidden pt-6 pb-12 sm:pt-10 sm:pb-16">
-              <FloralCornerIllustration className="pointer-events-none absolute -left-10 top-6 h-52 w-52 rotate-90 opacity-50 animate-float-reverse" />
+            <section id="galeria" className="relative overflow-hidden pt-5 pb-12 sm:pt-10 sm:pb-16">
+              <FloralCornerIllustration className="pointer-events-none absolute -left-10 top-6 h-52 w-52 rotate-90 opacity-45 animate-float-reverse" />
+              <FloralCornerIllustration className="pointer-events-none absolute -right-10 bottom-6 h-48 w-48 -rotate-90 opacity-40 hidden sm:block" />
 
               <div className="mx-auto max-w-6xl px-5 sm:px-8">
                 <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-                  {/* First thing seen on mobile & desktop left/focal carrier: Automatic 3s Photo Carousel */}
-                  <div className="lg:col-span-6 animate-fade-up">
-                    <WorkCarousel />
+                  {/* First thing seen on mobile & desktop left/focal carrier: Framed Automatic 3s Photo Carousel */}
+                  <div className="relative lg:col-span-6 animate-fade-up">
+                    <div className="relative rounded-[2.35rem] border border-[#F1CAD6] bg-white/85 p-2 sm:p-2.5 shadow-[0_24px_60px_-24px_rgba(184,90,116,0.24)]">
+                      <BlossomAccent className="pointer-events-none absolute -left-2 -top-3 z-20 h-8 w-8 sm:h-9 sm:w-9 opacity-95" />
+                      <LipstickIllustration className="pointer-events-none absolute -right-2 -top-4 z-20 h-11 w-11 sm:-right-4 sm:-top-5 sm:h-14 sm:w-14 animate-float-gentle drop-shadow-sm" />
+                      <CreamJarIllustration className="pointer-events-none absolute -bottom-4 -left-2 z-20 h-11 w-11 sm:-bottom-5 sm:-left-4 sm:h-14 sm:w-14 animate-float-reverse drop-shadow-sm" />
+                      <WorkCarousel />
+                    </div>
                   </div>
 
                   {/* Course Invitation & Summary */}
                   <div className="relative z-10 lg:col-span-6 lg:pl-6 animate-fade-up">
-                    <p className="text-sm font-medium text-[#B85A74]">
-                      Academia de Maquillaje · Nicaragua
+                    <PowderCompactIllustration className="pointer-events-none absolute -right-2 -top-6 hidden sm:block h-16 w-16 opacity-80 animate-float-gentle" />
+                    <p className="flex items-center gap-1.5 text-sm font-medium text-[#B85A74]">
+                      <BlossomAccent className="h-4 w-4 shrink-0" />
+                      <span>Academia de Maquillaje · Nicaragua</span>
                     </p>
                     <h1
                       className="mt-2 font-display text-4xl sm:text-5xl font-semibold leading-[1.12] tracking-tight text-[#4A2B36]"
@@ -329,11 +344,15 @@ export default function App() {
               </div>
             </section>
 
+            <FloralDivider className="my-2 sm:my-4" />
+
             {/* Course Details & Modalities */}
             <CourseDetails
               settings={courseSettings}
               onSelectModality={handleSelectModalityAndScroll}
             />
+
+            <FloralDivider className="my-2 sm:my-4" />
 
             {/* Enrollment Form & Payment Details */}
             <RegistrationForm
