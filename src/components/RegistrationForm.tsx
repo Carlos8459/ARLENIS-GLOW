@@ -485,40 +485,45 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                     </div>
 
                     {/* Payment method selector */}
-                    <div className="mt-4 grid grid-cols-2 gap-2.5">
+                    <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5">
                       <button
                         type="button"
                         onClick={() => setPaymentMethod('lafise')}
-                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
+                        className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                           paymentMethod === 'lafise'
                             ? 'border-[#D1738B] bg-white text-[#8C3D53] shadow-sm'
                             : 'border-[#EBD0D9] bg-transparent text-[#76535F] hover:bg-white/60'
                         }`}
                       >
                         <CreditCard className="h-4 w-4 shrink-0" />
-                        En línea LAFISE
+                        <span>Transferencia LAFISE</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setPaymentMethod('efectivo')}
-                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
+                        className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                           paymentMethod === 'efectivo'
                             ? 'border-[#D1738B] bg-white text-[#8C3D53] shadow-sm'
                             : 'border-[#EBD0D9] bg-transparent text-[#76535F] hover:bg-white/60'
                         }`}
                       >
                         <Banknote className="h-4 w-4 shrink-0" />
-                        En efectivo
+                        <span>En efectivo</span>
                       </button>
                     </div>
 
                     {paymentMethod === 'lafise' ? (
                       <div className="mt-4 rounded-2xl border border-[#EED3DC] bg-white p-4 text-sm">
-                        <p className="font-semibold text-[#4A2B36]">{LAFISE_BANK_NAME}</p>
-                        <p className="mt-1 text-xs text-[#76535F]">
-                          Titular: <strong className="text-[#4A2B36]">{LAFISE_ACCOUNT_HOLDER}</strong>
+                        <p className="text-[11px] font-medium text-[#8E6A76]">
+                          Titular de la cuenta
                         </p>
-                        <div className="mt-2.5 flex items-center justify-between rounded-xl bg-[#FFF6F8] px-3 py-2">
+                        <p className="mt-0.5 font-display text-lg sm:text-xl font-semibold leading-snug text-[#4A2B36]">
+                          {LAFISE_ACCOUNT_HOLDER}
+                        </p>
+                        <p className="mt-1 text-xs font-medium text-[#76535F]">
+                          {LAFISE_BANK_NAME}
+                        </p>
+                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#FFF6F8] px-3 py-2">
                           <div>
                             <span className="block text-[11px] text-[#8E6A76]">Número de cuenta</span>
                             <span className="font-mono-code text-sm font-semibold text-[#4A2B36]">
@@ -550,8 +555,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                           rel="noopener noreferrer"
                           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#D1738B] bg-[#FFF4F7] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#A1445E] transition-colors hover:bg-[#FCE6ED]"
                         >
-                          Abrir enlace de transferencia LAFISE
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Transferencia a LAFISE</span>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                         </a>
                         <p className="mt-2 text-[11px] text-[#8E6A76]">
                           También puedes optar por pagar en efectivo si no deseas usar transferencia.

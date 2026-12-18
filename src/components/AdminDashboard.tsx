@@ -18,6 +18,7 @@ import {
   Check,
   Download,
   ExternalLink,
+  History,
   MessageCircle,
   Phone,
   QrCode,
@@ -30,6 +31,11 @@ import {
   X,
 } from 'lucide-react';
 import { LAFISE_ACCOUNT_HOLDER, LOGO_SRC } from '../data/gallery';
+import {
+  buildCertificateFilename,
+  formatDiplomaDateDisplay,
+  renderCertificateDataUrl,
+} from '../lib/certificateGenerator';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   CourseSettings,
@@ -37,6 +43,8 @@ import {
   PaymentStatus,
   StudentRegistration,
 } from '../types/course';
+import { AdminHistoryTab } from './AdminHistoryTab';
+import { CertificateBuilderTab } from './CertificateBuilderTab';
 import { cleanNicaraguaPhone } from './RegistrationForm';
 
 interface AdminDashboardProps {
@@ -45,19 +53,12 @@ interface AdminDashboardProps {
   onOpenCertificatePreview: (certCode: string) => void;
 }
 
-type AdminTab = 'estudiantes' | 'certificados' | 'configuracion';
-
-function generateUniqueCertificateCode(): string {
-  const year = new Date().getFullYear();
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  const randomValues = new Uint8Array(6);
-  window.crypto.getRandomValues(randomValues);
-  for (let i = 0; i < 6; i++) {
-    suffix += chars[randomValues[i] % chars.length];
-  }
-  return `AG-${year}-${suffix}`;
-}
+type AdminTab =
+  | 'estudiantes'
+  | 'crear_certificado'
+  | 'certificados'
+  | 'historia'
+  | 'configuracion';
 
 function getVerificationUrl(certCode: string): string {
   return `${window.location.origin}/?cert=${encodeURIComponent(certCode)}`;
@@ -106,6 +107,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onOpenCertificatePreview,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('estudiantes');
+  const [preselectedStudentForCert, setPreselectedStudentForCert] = useState<
+    string | null
+  >(null);
 
   // Registrations live state
   const [registrations, setRegistrations] = useState<StudentRegistration[]>([]);
@@ -243,6 +247,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return { total, pending, paid };
   }, [registrations]);
 
+  const nextAvailableFolio = useMemo(() => {
+    const year = new Date().getFullYear();
+    const prefix = `AGM-${year}-`;
+    const existingSet = new Set(certificates.map((c) => c.certificateCode));
+    let maxNum = 0;
+    for (const c of certificates) {
+      if (c.certificateCode.startsWith(prefix)) {
+        const tail = c.certificateCode.slice(prefix.length);
+        if (/^\d+$/.test(tail)) {
+          maxNum = Math.max(maxNum, parseInt(tail, 10));
+        }
+      }
+    }
+    let candidate = `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
+    let safety = maxNum + 2;
+    while (existingSet.has(candidate)) {
+      candidate = `${prefix}${String(safety).padStart(4, '0')}`;
+      safety += 1;
+    }
+    return candidate;
+  }, [certificates]);
+
   const handleUpdatePaymentStatus = async (
     regId: string,
     newStatus: PaymentStatus
@@ -325,6 +351,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     document.body.removeChild(link);
   };
 
+  const handleDownloadDiplomaFromArchive = async (cert: GraduateCertificate) => {
+    const cleanCourse =
+      cert.courseName.replace(/\s*[—–-]\s*Arlenis Glow\s*$/i, '').trim() ||
+      'Curso Básico de Maquillaje';
+    const dateDisplay =
+      cert.issuedDate && /^\d{4}-\d{2}-\d{2}$/.test(cert.issuedDate)
+        ? formatDiplomaDateDisplay(cert.issuedDate)
+        : '____ / ____ / ____';
+    const dataUrl = await renderCertificateDataUrl({
+      folio: cert.certificateCode,
+      studentName: cert.studentName,
+      courseName: cleanCourse,
+      issuedDateText: dateDisplay,
+      verificationUrl: getVerificationUrl(cert.certificateCode),
+    });
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = buildCertificateFilename(cert.studentName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleSelectQrPreview = async (cert: GraduateCertificate) => {
     const dataUrl = await generateQrDataUrl(cert.certificateCode);
     setActiveQrPreview({ cert, dataUrl });
@@ -341,7 +390,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
 
     setCreatingCert(true);
-    const code = generateUniqueCertificateCode();
+    const code = nextAvailableFolio;
     const path = `certificates/${code}`;
 
     const newCertPayload = {
@@ -369,7 +418,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
       setCertStudentName('');
       setCertNotes('');
-      setCertFeedback(`Certificado ${code} creado y guardado permanentemente.`);
+      setCertFeedback(`Folio ${code} acreditado como auténtico y guardado permanentemente.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, path);
     } finally {
@@ -406,16 +455,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleQuickIssueQrFromStudent = (reg: StudentRegistration) => {
-    setCertStudentName(reg.fullName);
-    setCertCourseName(reg.courseName || settings.courseName);
-    setCertModality(reg.modalityLabel);
-    setActiveTab('certificados');
+  const handleQuickCreateCertFromStudent = (reg: StudentRegistration) => {
+    setPreselectedStudentForCert(reg.id);
+    setActiveTab('crear_certificado');
   };
 
   return (
     <div className="min-h-screen bg-[#FFF9FA] pb-16 overflow-x-hidden">
-      {/* Top Admin Header — Mobile-optimized & compact */}
+      {/* Compact Sticky Top Admin Bar */}
       <header className="sticky top-0 z-30 border-b border-[#F2D2DC] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-8 sm:py-3.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
@@ -430,7 +477,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span className="hidden sm:inline">Panel Administrativo · Arlenis Glow</span>
               </h1>
               <p className="hidden sm:block text-xs text-[#8C6874]">
-                Gestión en tiempo real y certificados QR
+                Gestión en tiempo real, diplomas e historia
               </p>
             </div>
           </div>
@@ -445,53 +492,79 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <span className="hidden sm:inline">Volver a la página</span>
           </button>
         </div>
+      </header>
 
-        {/* Navigation Tabs — Always 1 clean horizontal row on mobile */}
-        <div className="mx-auto max-w-6xl px-4 pb-2.5 sm:px-8 sm:pb-3">
-          <div className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-[#FDF0F4] p-1 sm:inline-flex sm:w-auto sm:gap-1.5">
+      {/* Navigation Tabs — Clean mobile 2-col grid (scrollable on phone), single row on desktop */}
+      <div className="border-b border-[#F4DCE3] bg-white/80">
+        <div className="mx-auto max-w-6xl px-4 py-2.5 sm:px-8 sm:py-3">
+          <div className="grid w-full grid-cols-2 gap-1.5 rounded-2xl bg-[#FDF0F4] p-1.5 sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5">
             <button
               type="button"
               onClick={() => setActiveTab('estudiantes')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 sm:px-4 text-[11px] sm:text-sm font-semibold transition-all whitespace-nowrap ${
+              className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 sm:px-3.5 text-xs sm:text-sm font-semibold transition-all ${
                 activeTab === 'estudiantes'
                   ? 'bg-white text-[#4A2B36] shadow-sm'
                   : 'text-[#76535F] hover:text-[#4A2B36]'
               }`}
             >
               <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C25C77]" />
-              <span>Estudiantes ({registrations.length})</span>
+              <span className="truncate">Estudiantes ({registrations.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('crear_certificado')}
+              className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 sm:px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+                activeTab === 'crear_certificado'
+                  ? 'bg-white text-[#4A2B36] shadow-sm'
+                  : 'text-[#76535F] hover:text-[#4A2B36]'
+              }`}
+            >
+              <Award className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C25C77]" />
+              <span className="truncate">Crear Certificado</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('historia')}
+              className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 sm:px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+                activeTab === 'historia'
+                  ? 'bg-white text-[#4A2B36] shadow-sm'
+                  : 'text-[#76535F] hover:text-[#4A2B36]'
+              }`}
+            >
+              <History className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C25C77]" />
+              <span className="truncate">Historia</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('certificados')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 sm:px-4 text-[11px] sm:text-sm font-semibold transition-all whitespace-nowrap ${
+              className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 sm:px-3.5 text-xs sm:text-sm font-semibold transition-all ${
                 activeTab === 'certificados'
                   ? 'bg-white text-[#4A2B36] shadow-sm'
                   : 'text-[#76535F] hover:text-[#4A2B36]'
               }`}
             >
               <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C25C77]" />
-              <span className="sm:hidden">QR ({certificates.length})</span>
+              <span className="truncate sm:hidden">Archivo QR ({certificates.length})</span>
               <span className="hidden sm:inline">Certificados QR ({certificates.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('configuracion')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 sm:px-4 text-[11px] sm:text-sm font-semibold transition-all whitespace-nowrap ${
+              className={`col-span-2 sm:col-span-1 inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 sm:px-3.5 text-xs sm:text-sm font-semibold transition-all ${
                 activeTab === 'configuracion'
                   ? 'bg-white text-[#4A2B36] shadow-sm'
                   : 'text-[#76535F] hover:text-[#4A2B36]'
               }`}
             >
               <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C25C77]" />
-              <span className="sm:hidden">Curso</span>
+              <span className="truncate sm:hidden">Configuración del Curso</span>
               <span className="hidden sm:inline">Configuración del Curso</span>
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="mx-auto mt-5 sm:mt-8 max-w-6xl px-4 sm:px-8">
+      <main className="mx-auto mt-4 sm:mt-8 w-full min-w-0 max-w-6xl px-3.5 sm:px-8">
         {/* TAB 1: REAL-TIME REGISTRATIONS */}
         {activeTab === 'estudiantes' && (
           <div className="space-y-4 sm:space-y-6 animate-fade-up">
@@ -679,12 +752,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => handleQuickIssueQrFromStudent(reg)}
+                            onClick={() => handleQuickCreateCertFromStudent(reg)}
                             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-[#FFF5F8] px-2.5 py-2.5 sm:px-3.5 text-xs font-semibold text-[#9E415B] transition-colors hover:bg-[#FCE6ED] whitespace-nowrap"
                           >
                             <Award className="h-3.5 w-3.5 shrink-0" />
-                            <span className="sm:hidden">QR</span>
-                            <span className="hidden sm:inline">Emitir QR</span>
+                            <span>Certificado</span>
                           </button>
 
                           <button
@@ -713,14 +785,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
-        {/* TAB 2: PERMANENT GRADUATE CERTIFICATES & QR GENERATOR */}
+        {/* TAB 2: AUTOMATIC DIPLOMA CERTIFICATE BUILDER */}
+        {activeTab === 'crear_certificado' && (
+          <CertificateBuilderTab
+            registrations={registrations}
+            certificates={certificates}
+            settings={settings}
+            preselectedStudentId={preselectedStudentForCert}
+            nextAvailableFolio={nextAvailableFolio}
+            onOpenCertificatePreview={onOpenCertificatePreview}
+          />
+        )}
+
+        {/* TAB 3: UNIFIED HISTORY */}
+        {activeTab === 'historia' && (
+          <AdminHistoryTab
+            registrations={registrations}
+            certificates={certificates}
+            onDownloadDiploma={handleDownloadDiplomaFromArchive}
+            onOpenCertificatePreview={onOpenCertificatePreview}
+            onCreateCertificateForStudent={handleQuickCreateCertFromStudent}
+          />
+        )}
+
+        {/* TAB 4: PERMANENT GRADUATE CERTIFICATES & QR GENERATOR */}
         {activeTab === 'certificados' && (
-          <div className="space-y-8 animate-fade-up">
-            <div className="grid gap-6 lg:grid-cols-12">
+          <div className="w-full min-w-0 space-y-6 sm:space-y-8 animate-fade-up">
+            <div className="grid w-full min-w-0 gap-6 lg:grid-cols-12">
               {/* Generator Form */}
               <form
                 onSubmit={handleCreateCertificate}
-                className="space-y-4 rounded-[1.75rem] border border-[#F2D5DF] bg-white p-4 sm:p-7 lg:col-span-7"
+                className="w-full min-w-0 space-y-4 overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border border-[#F2D5DF] bg-white p-4 sm:p-7 lg:col-span-7"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FCE6ED] text-[#B85A74]">
@@ -884,7 +979,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </form>
 
               {/* QR Preview & Download Card */}
-              <div className="flex flex-col items-center justify-center rounded-[1.75rem] border border-[#F2D5DF] bg-white p-6 text-center lg:col-span-5">
+              <div className="flex w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border border-[#F2D5DF] bg-white p-5 sm:p-6 text-center lg:col-span-5">
                 {activeQrPreview ? (
                   <div className="w-full space-y-4 animate-soft-scale">
                     <p className="text-xs font-medium text-[#B85A74]">
@@ -997,6 +1092,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                         <button
                           type="button"
+                          onClick={() => handleDownloadDiplomaFromArchive(cert)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#D1738B] px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-white hover:bg-[#BD5C75] whitespace-nowrap"
+                        >
+                          <Award className="h-3.5 w-3.5 shrink-0" />
+                          <span>Diploma</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleSelectQrPreview(cert)}
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-white px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-[#5C3A46] hover:bg-[#FFF2F6] whitespace-nowrap"
                         >
@@ -1006,11 +1109,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => handleDownloadQrImage(cert)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#D1738B] px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-white hover:bg-[#BD5C75] whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7C7D2] bg-white px-2.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-[#5C3A46] hover:bg-[#FFF2F6] whitespace-nowrap"
                         >
-                          <Download className="h-3.5 w-3.5 shrink-0" />
-                          <span className="sm:hidden">PNG</span>
-                          <span className="hidden sm:inline">Descargar PNG</span>
+                          <Download className="h-3.5 w-3.5 shrink-0 text-[#B85A74]" />
+                          <span className="sm:hidden">QR PNG</span>
+                          <span className="hidden sm:inline">Descargar QR</span>
                         </button>
                         <button
                           type="button"
