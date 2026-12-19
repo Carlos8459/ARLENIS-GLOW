@@ -208,24 +208,14 @@ export const LocationSection: React.FC = () => {
                       </GoogleMap>
                     </APIProvider>
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center p-5 text-center">
-                      <MapPin className="h-9 w-9 text-[#C25C77]" />
-                      <p className="mt-2.5 font-display text-base sm:text-lg font-semibold text-[#4A2B36]">
-                        {STUDIO_LOCATION.placeName}
-                      </p>
-                      <p className="mt-1 text-xs text-[#76535F]">
-                        {STUDIO_LOCATION.reference}
-                      </p>
-                      <a
-                        href={STUDIO_LOCATION.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#D1738B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BD5C75]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>Abrir en Google Maps</span>
-                      </a>
-                    </div>
+                    <iframe
+                      title={`Mapa de ubicación — ${STUDIO_LOCATION.placeName}`}
+                      src={`https://maps.google.com/maps?q=${STUDIO_LOCATION.coordinates.lat},${STUDIO_LOCATION.coordinates.lng}&z=17&hl=es&output=embed`}
+                      loading="lazy"
+                      allowFullScreen
+                      referrerPolicy="no-referrer-when-downgrade"
+                      className="h-full w-full border-0"
+                    />
                   )}
                 </div>
               </div>
