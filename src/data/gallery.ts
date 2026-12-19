@@ -25,6 +25,16 @@ export const SOCIAL_LINKS = {
   whatsapp: `https://wa.me/${WHATSAPP_FULL_NI}`,
 };
 
+export const STUDIO_LOCATION = {
+  placeName: 'Toque Elegante Jireh',
+  reference: 'Contiguo a la rotonda salida a Siuna, Waslala',
+  mapsUrl: 'https://maps.app.goo.gl/ZX1nVW82pQjU2pam9?g_st=ac',
+  coordinates: {
+    lat: 13.3358063,
+    lng: -85.3684358,
+  },
+};
+
 export interface GalleryPhoto {
   src: string;
   alt: string;
