@@ -16,7 +16,16 @@ import {
 
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
-const StudioMarker: React.FC = () => {
+function isAppleMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+const StudioMarker: React.FC<{ openMapUrl: string }> = ({ openMapUrl }) => {
   const [infoOpen, setInfoOpen] = useState(
     () => (typeof window !== 'undefined' ? window.innerWidth >= 640 : true)
   );
@@ -52,7 +61,7 @@ const StudioMarker: React.FC = () => {
               {STUDIO_LOCATION.reference}
             </p>
             <a
-              href={STUDIO_LOCATION.mapsUrl}
+              href={openMapUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-1 inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[#B85A74] hover:underline"
@@ -70,12 +79,23 @@ const StudioMarker: React.FC = () => {
 export const LocationSection: React.FC = () => {
   const [copiedAddress, setCopiedAddress] = useState(false);
 
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${STUDIO_LOCATION.coordinates.lat},${STUDIO_LOCATION.coordinates.lng}`;
+  const isApple = isAppleMobileDevice();
+  const { lat, lng } = STUDIO_LOCATION.coordinates;
+  const openMapUrl = isApple
+    ? `https://maps.apple.com/?q=${encodeURIComponent(
+        STUDIO_LOCATION.placeName
+      )}&ll=${lat},${lng}`
+    : STUDIO_LOCATION.mapsUrl;
+  const directionsUrl = isApple
+    ? `https://maps.apple.com/?daddr=${lat},${lng}&q=${encodeURIComponent(
+        STUDIO_LOCATION.placeName
+      )}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   const fullAddressText = `${STUDIO_LOCATION.placeName}, ${STUDIO_LOCATION.reference}`;
 
   const handleCopyAddress = async () => {
     try {
-      await navigator.clipboard.writeText(`${fullAddressText} — ${STUDIO_LOCATION.mapsUrl}`);
+      await navigator.clipboard.writeText(`${fullAddressText} — ${openMapUrl}`);
       setCopiedAddress(true);
       window.setTimeout(() => setCopiedAddress(false), 2200);
     } catch {
@@ -129,13 +149,13 @@ export const LocationSection: React.FC = () => {
 
                 <div className="mt-4 flex flex-col gap-2.5 xl:flex-row">
                   <a
-                    href={STUDIO_LOCATION.mapsUrl}
+                    href={openMapUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D1738B] px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_26px_-10px_rgba(209,115,139,0.6)] transition-colors hover:bg-[#BD5C75]"
                   >
                     <Navigation className="h-4 w-4 shrink-0" />
-                    <span>Abrir en Google Maps</span>
+                    <span>{isApple ? 'Abrir en Apple Maps' : 'Abrir en Google Maps'}</span>
                   </a>
 
                   <button
@@ -204,7 +224,7 @@ export const LocationSection: React.FC = () => {
                         fullscreenControl={true}
                         className="h-full w-full"
                       >
-                        <StudioMarker />
+                        <StudioMarker openMapUrl={openMapUrl} />
                       </GoogleMap>
                     </APIProvider>
                   ) : (
@@ -242,7 +262,7 @@ export const LocationSection: React.FC = () => {
 
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <a
-                  href={STUDIO_LOCATION.mapsUrl}
+                  href={openMapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#D1738B] px-2.5 py-2.5 text-xs font-semibold text-white shadow-[0_8px_20px_-8px_rgba(209,115,139,0.6)] transition-colors hover:bg-[#BD5C75]"
